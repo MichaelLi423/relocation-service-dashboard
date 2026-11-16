@@ -8,9 +8,9 @@ import { closeDatabase, openDatabase, readSchemaVersion } from '../../src/domain
 import { runMigrations } from '../../src/domain/capabilities/local-data-persistence/migration';
 import { businessRevisionTriggerName } from '../../src/domain/capabilities/local-data-persistence/schema-v10';
 import {
-  LATEST_SCHEMA_VERSION,
   SERVICE_ORDER_WORK_SCOPE_MIGRATION_VERSION,
 } from '../../src/domain/capabilities/local-data-persistence/schema-v22';
+import { LATEST_SCHEMA_VERSION } from '../../src/domain/capabilities/local-data-persistence/schema-v23';
 import { cleanupTempDir, makeTempDir } from '../helpers/tmp-db';
 
 /**
@@ -96,7 +96,7 @@ describe('schema v22：开单记录新增工作范围 work_scope', () => {
       const { db } = bootstrapDatabase({ dataDir: dir });
       expect(readSchemaVersion(db)).toBe(LATEST_SCHEMA_VERSION);
       expect(SERVICE_ORDER_WORK_SCOPE_MIGRATION_VERSION).toBe(22);
-      expect(LATEST_SCHEMA_VERSION).toBe(22);
+      expect(LATEST_SCHEMA_VERSION).toBe(23);
       expect(MIGRATIONS.map((m) => m.version)).toEqual(Array.from({ length: LATEST_SCHEMA_VERSION }, (_, i) => i + 1));
       expectServiceOrdersIndexesAndTriggers(db);
       closeDatabase(db);

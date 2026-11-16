@@ -92,6 +92,7 @@ function detailOf(projectRow: WorkbenchProjectRow | null): WorkbenchV2ProjectDet
       projectNote: null, temporaryStorageAddress: null, isTemporaryStorage: null,
       oldSiteContact: null, newSiteContact: null,
       oldSiteAddress: null, newSiteAddress: null, contractStartDate: null, contractEndDate: null,
+      logisticsCompany: null,
       planVisitAt: null, planTransportAt: null, siteConfirmed: false, plannedInstallAt: null, plannedInstallDoneAt: null, actualInstallDoneAt: null,
       acceptanceReport: false, acceptanceReportDate: null, cancelledAt: null, cancelReason: null,
       temporaryInstrumentCount: null, temporaryInstrumentName: null, temporaryInstrumentModel: null, temporaryHasUps: null, createdAt: '2026-08-01T00:00:00Z', customerId: 'c1', contractId: 'ct1',
@@ -810,6 +811,99 @@ describe('Oracle #10 bounded workbench renderer', () => {
     fireEvent.change(within(dialog).getByLabelText(/^ECC/), { target: { value: 'ECC-DEFAULT-DATE' } });
     fireEvent.click(within(dialog).getByRole('button', { name: '正式进单' }));
     await waitFor(() => expect(api.v2Mutate).toHaveBeenCalledWith(expect.objectContaining({ op: 'create_project', payload: expect.objectContaining({ entryAt: undefined }) })));
+  });
+
+  it.each([
+    ['formal', '', null],
+    ['draft', '   ', null],
+    ['pre_entry_execution', '  合成物流甲  ', '合成物流甲'],
+  ] as const)('新建项目物流公司可选填写并规范化 payload：%s', async (intent, input, expected) => {
+    const api = mockApi();
+    Object.defineProperty(window, 'workbench', { value: api, configurable: true });
+    render(<App />);
+    await screen.findByRole('heading', { name: /项目队列/ });
+    fireEvent.click(screen.getByRole('button', { name: '新建搬迁项目' }));
+    const dialog = screen.getByRole('dialog', { name: '新建搬迁项目' });
+    const logisticsCompany = within(dialog).getByRole('textbox', { name: /^物流公司/ });
+    expect(logisticsCompany).not.toBeRequired();
+    expect(within(dialog).getByLabelText(/客户名称/)).toBeRequired();
+    expect(within(dialog).getByLabelText(/^ECC/)).toBeRequired();
+    fireEvent.change(within(dialog).getByLabelText(/客户名称/), { target: { value: '合成物流客户' } });
+    fireEvent.change(within(dialog).getByLabelText(/区域/), { target: { value: 'East' } });
+    fireEvent.change(logisticsCompany, { target: { value: input } });
+    const label = { formal: '正式进单', draft: '保存为待进单', pre_entry_execution: '未进单先执行' }[intent];
+    fireEvent.click(within(dialog).getByRole('radio', { name: new RegExp(label) }));
+    if (intent === 'formal') fireEvent.change(within(dialog).getByLabelText(/^ECC/), { target: { value: 'ECC-SYNTHETIC-LOGISTICS' } });
+    if (intent === 'pre_entry_execution') fireEvent.change(within(dialog).getByRole('combobox', { name: /是否批复/ }), { target: { value: 'true' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: label }));
+    await waitFor(() => expect(api.v2Mutate).toHaveBeenCalledWith({
+      op: 'create_project', payload: expect.objectContaining({ intent, logisticsCompany: expected }),
+    }));
+  });
+
+  it('物流公司未填显示待补，项目资料支持后补、修改和清空且不改状态', async () => {
+    const row = project(1);
+    const loaded = detailOf(row);
+    loaded.detail = { ...loaded.detail!, logisticsCompany: null };
+    let revision = 1;
+    const api = mockApi({
+      v2ProjectPage: vi.fn().mockResolvedValue(page([row], null, 1)),
+      v2ProjectDetail: vi.fn().mockImplementation(() => Promise.resolve({ ...loaded, businessRevision: revision })),
+      v2Mutate: vi.fn().mockImplementation((request: { payload: Record<string, unknown> }) => {
+        loaded.detail = { ...loaded.detail!, ...request.payload };
+        return Promise.resolve({ businessRevision: ++revision, invalidated: ['project:p-1'], changed: { projectId: 'p-1' } });
+      }),
+    });
+    Object.defineProperty(window, 'workbench', { value: api, configurable: true });
+    render(<App />);
+    const region = await screen.findByRole('region', { name: '客户 1' });
+    fireEvent.click(within(region).getByText('完整项目资料'));
+    const equipment = within(region).getByRole('region', { name: '设备与合同' });
+    const logisticsValue = () => within(equipment).getByText('物流公司').nextElementSibling;
+    expect(logisticsValue()).toHaveTextContent('待补');
+    expect(logisticsValue()).toHaveClass('is-missing');
+    const fields = [...equipment.querySelectorAll('dt')].map((field) => field.textContent);
+    expect(fields).toEqual(['UPS', '合同开始日期', '合同截止日期', '物流公司']);
+    for (const [initial, input, expected] of [
+      ['', '  合成物流甲  ', '合成物流甲'],
+      ['合成物流甲', '合成物流乙', '合成物流乙'],
+      ['合成物流乙', '   ', null],
+    ] as const) {
+      const edit = within(region).getByRole('button', { name: '编辑项目资料' });
+      await waitFor(() => expect(edit).not.toBeDisabled());
+      fireEvent.click(edit);
+      const dialog = screen.getByRole('dialog', { name: '编辑项目资料' });
+      const field = within(dialog).getByRole('textbox', { name: /^物流公司/ });
+      expect(field).toHaveValue(initial);
+      expect(field).not.toBeRequired();
+      fireEvent.change(field, { target: { value: input } });
+      fireEvent.click(within(dialog).getByRole('button', { name: '保存项目资料' }));
+      await waitFor(() => expect(api.v2Mutate).toHaveBeenLastCalledWith({
+        op: 'update_project', payload: { projectId: row.id, logisticsCompany: expected },
+      }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: '编辑项目资料' })).not.toBeInTheDocument());
+      await waitFor(() => expect(logisticsValue()).toHaveTextContent(expected ?? '待补'));
+      expect(loaded.project?.status).toBe('executing');
+    }
+  });
+
+  it('编辑其他项目资料时不提交未修改的物流公司', async () => {
+    const loaded = detailOf(project(1));
+    loaded.detail = { ...loaded.detail!, logisticsCompany: '合成物流甲' };
+    const api = mockApi({ v2ProjectDetail: vi.fn().mockResolvedValue(loaded) });
+    Object.defineProperty(window, 'workbench', { value: api, configurable: true });
+    render(<App />);
+    const region = await screen.findByRole('region', { name: '客户 1' });
+    const edit = within(region).getByRole('button', { name: '编辑项目资料' });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+    fireEvent.click(edit);
+    const dialog = screen.getByRole('dialog', { name: '编辑项目资料' });
+    expect(within(dialog).getByRole('textbox', { name: /^物流公司/ })).toHaveValue('合成物流甲');
+    fireEvent.change(within(dialog).getByLabelText(/客户名称/), { target: { value: '合成更名客户' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存项目资料' }));
+    await waitFor(() => expect(api.v2Mutate).toHaveBeenCalledWith({
+      op: 'update_project', payload: { projectId: 'p-1', customerName: '合成更名客户' },
+    }));
   });
 
   it('新建项目由顶部主操作提交正式进单，保留 UPS 且不夹带已移除仪器范围字段', async () => {

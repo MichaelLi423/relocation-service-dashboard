@@ -2131,7 +2131,7 @@ function ProjectDetails({
               {[
                 ["基础资料", [["客户名称", project.customerName], ["ECC / 临时编号", project.ecc || project.tempNo], ["所属区域", `${project.region || "待补"}${project.regionNeedsAdjustment ? "（待调整）" : ""}`], ["主状态", STATUS_LABEL[project.status]], ["进单日期", project.entryAt ? businessDate(project.entryAt) : "待进单"], ["项目备注", detail?.detail?.projectNote || "无"]]],
                 ["搬迁安排", [["旧址地址", detail?.detail?.oldSiteAddress || "待补"], ["新址地址", detail?.detail?.newSiteAddress || "待补"], ["计划上门日期", detail?.detail?.planVisitAt || "待补"], ["计划运输日期", detail?.detail?.planTransportAt || "待补"], ["场地确认", detail?.detail?.siteConfirmed ? "是" : "否"], ["是否暂存", detail?.detail?.isTemporaryStorage === null || detail?.detail?.isTemporaryStorage === undefined ? "未填写" : detail.detail.isTemporaryStorage ? "是" : "否"], ["暂存地址", detail?.detail?.temporaryStorageAddress || "待补"], ["计划装机日期", detail?.detail?.plannedInstallAt || "待补"], ["实际装机完成日期", detail?.detail?.actualInstallDoneAt || "待补"]]],
-                ["设备与合同", [["UPS", detail?.detail?.temporaryHasUps === null || detail?.detail?.temporaryHasUps === undefined ? "未填写" : detail.detail.temporaryHasUps ? "是" : "否"], ["合同开始日期", detail?.detail?.contractStartDate || "待补"], ["合同截止日期", detail?.detail?.contractEndDate || "待补"]]],
+                ["设备与合同", [["UPS", detail?.detail?.temporaryHasUps === null || detail?.detail?.temporaryHasUps === undefined ? "未填写" : detail.detail.temporaryHasUps ? "是" : "否"], ["合同开始日期", detail?.detail?.contractStartDate || "待补"], ["合同截止日期", detail?.detail?.contractEndDate || "待补"], ["物流公司", detail?.detail?.logisticsCompany || "待补"]]],
               ].map(([group, fields]) => <section className="overview-group" aria-labelledby={`profile-${group}`} key={group as string}><h3 id={`profile-${group}`}>{group as string}</h3><dl>{(fields as string[][]).map(([label, value]) => <div key={label}><dt>{label}</dt><dd className={["待补", "未填写", "待进单"].includes(value!) ? "is-missing" : undefined}>{value}</dd></div>)}</dl></section>)}
             </div>
             <section className="overview-records" aria-labelledby="profile-records-title"><h3 id="profile-records-title">关联登记事实</h3><dl>{recordFacts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
@@ -4374,6 +4374,7 @@ function ProjectEditForm({
       addIfChanged("region", String(data.get("region") ?? "").trim(), project.region ?? "");
       addIfChanged("contractStartDate", nullable(data, "contractStartDate"), detail?.contractStartDate ?? null);
       addIfChanged("contractEndDate", nullable(data, "contractEndDate"), detail?.contractEndDate ?? null);
+      addIfChanged("logisticsCompany", nullable(data, "logisticsCompany"), detail?.logisticsCompany ?? null);
       addIfChanged("oldSiteContact", nullable(data, "oldSiteContact"), detail?.oldSiteContact ?? null);
       addIfChanged("newSiteContact", nullable(data, "newSiteContact"), detail?.newSiteContact ?? null);
       addIfChanged("oldSiteAddress", nullable(data, "oldSiteAddress"), detail?.oldSiteAddress ?? null);
@@ -4505,6 +4506,7 @@ function ProjectEditForm({
             <ProjectRegionSelect value={region} legacy={project.regionNeedsAdjustment} onChange={setRegion} />
             <Field name="contractStartDate" label="合同开始日期" type="date" defaultValue={detail?.contractStartDate ?? ""} optional />
             <Field name="contractEndDate" label="合同截止日期" type="date" defaultValue={detail?.contractEndDate ?? ""} optional />
+            <Field name="logisticsCompany" label="物流公司" defaultValue={detail?.logisticsCompany ?? ""} optional />
             <TextArea name="projectNote" label="项目备注" defaultValue={detail?.projectNote ?? ""} optional />
           </div>
         </fieldset>
@@ -4594,6 +4596,7 @@ function ProjectCreateSinglePageForm({ catalog, catalogLoading, catalogError, on
       await onSave({
         intent, customerName: value("customerName"), region,
         contractStartDate: value("contractStartDate") || null, contractEndDate: value("contractEndDate") || null,
+        logisticsCompany: value("logisticsCompany") || null,
         ...(intent === "formal" ? { ecc: value("ecc"), entryAt: value("entryAt") || undefined, contractAmount: value("contractAmount") } : {}),
         oldSiteAddress: value("oldSiteAddress") || null,
         newSiteAddress: value("newSiteAddress") || null, oldSiteContact: value("oldSiteContact"), newSiteContact: value("newSiteContact"),
@@ -4627,6 +4630,7 @@ function ProjectCreateSinglePageForm({ catalog, catalogLoading, catalogError, on
         <Field name="customerName" label="客户名称" required autoFocus /><ProjectRegionSelect value={region} onChange={setRegion} />
         <Field name="oldSiteContact" label="旧址联系人" optional /><Field name="newSiteContact" label="新址联系人" optional />
         <Field name="contractStartDate" label="合同开始日期" type="date" optional /><Field name="contractEndDate" label="合同截止日期" type="date" optional />
+        <Field name="logisticsCompany" label="物流公司" optional />
         <TextArea name="projectNote" label="项目备注" optional />
         <Field name="entryAt" label="进单日期" type="date" optional disabled={intent !== "formal"} help={intent === "formal" ? "可留空，系统将使用当天日期。" : "仅正式进单时可填写；切换为正式进单后启用。"} />
         {intent === "formal" && <div className="formal-intent-fields full" role="group" aria-label="正式进单资料"><div className="wizard-section-head"><div><h3>正式进单资料</h3><p>仅在正式进单时保存 ECC 和合同金额；进单日期留空时由系统按当天日期处理。</p></div><span>正式进单专属</span></div><div className="form-grid"><Field name="ecc" label="ECC" required /><Field name="contractAmount" label="合同 USD 含税金额" type="number" min="0" step="any" optional help="可留空后补；新建时不录最终可确认金额。" /></div>{contractAmountIsZero && <div className="inline-warning" role="status">{ZERO_CONTRACT_AMOUNT_GUIDANCE}</div>}</div>}

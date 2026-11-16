@@ -95,6 +95,10 @@ import {
   SERVICE_ORDER_WORK_SCOPE_MIGRATION_VERSION,
 } from './schema-v22';
 import {
+  applyProjectLogisticsCompanyMigration,
+  PROJECT_LOGISTICS_COMPANY_MIGRATION_VERSION,
+} from './schema-v23';
+import {
   buildFinancialIntegrityHint,
   hasAnyFinancialIntegrityIssue,
   readFinancialIntegrityCounts,
@@ -257,6 +261,12 @@ export const SERVICE_ORDER_WORK_SCOPE_MIGRATION: Migration = {
   up: (db) => applyServiceOrderWorkScopeMigration(db),
 };
 
+export const PROJECT_LOGISTICS_COMPANY_MIGRATION: Migration = {
+  version: PROJECT_LOGISTICS_COMPANY_MIGRATION_VERSION,
+  name: 'project-logistics-company',
+  up: (db) => applyProjectLogisticsCompanyMigration(db),
+};
+
 /** 当前迁移序列（后续 schema 升级追加新 Migration，不修改已发布迁移）。 */
 export const MIGRATIONS: readonly Migration[] = [
   INITIAL_MIGRATION,
@@ -281,6 +291,7 @@ export const MIGRATIONS: readonly Migration[] = [
   SERVICE_ORDER_ENGINEER_NULLABLE_MIGRATION,
   TRANSFERRED_STATUS_MIGRATION,
   SERVICE_ORDER_WORK_SCOPE_MIGRATION,
+  PROJECT_LOGISTICS_COMPANY_MIGRATION,
 ];
 
 export interface BootstrapOptions {

@@ -95,6 +95,7 @@ function detail(proj: WorkbenchProjectRow = p): WorkbenchV2ProjectDetailDto {
       newSiteAddress: null,
       contractStartDate: null,
       contractEndDate: null,
+      logisticsCompany: null,
       planVisitAt: proj.planVisitAt,
       planTransportAt: null,
       siteConfirmed: false,

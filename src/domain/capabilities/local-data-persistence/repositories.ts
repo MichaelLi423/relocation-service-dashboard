@@ -85,7 +85,7 @@ export class SqliteProjectRepository implements ProjectRepository {
              id, temp_no, status, pre_entry_execution, scope_confirmed,
              manager_approval_reason, manager_approval_missing, manager_approved,
              project_note, temporary_storage_address, is_temporary_storage,
-             customer_id, contract_id, entry_at,
+             customer_id, contract_id, logistics_company, entry_at,
              region, old_site_contact, new_site_contact, old_site_address, new_site_address,
              contract_start_date, contract_end_date, plan_visit_at, plan_transport_at,
              planned_install_done_at, site_confirmed, actual_install_done_at,
@@ -94,7 +94,7 @@ export class SqliteProjectRepository implements ProjectRepository {
              reminder_account_id, reminder_username_snapshot, temporary_instrument_count,
              temporary_instrument_name, temporary_instrument_model, temporary_has_ups,
              created_at, updated_at
-           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
            ON CONFLICT(id) DO UPDATE SET
              status=excluded.status, pre_entry_execution=excluded.pre_entry_execution,
              scope_confirmed=excluded.scope_confirmed,
@@ -105,6 +105,7 @@ export class SqliteProjectRepository implements ProjectRepository {
              temporary_storage_address=excluded.temporary_storage_address,
              is_temporary_storage=excluded.is_temporary_storage,
              customer_id=excluded.customer_id, contract_id=excluded.contract_id,
+             logistics_company=excluded.logistics_company,
              entry_at=excluded.entry_at, region=excluded.region,
              old_site_contact=excluded.old_site_contact, new_site_contact=excluded.new_site_contact,
              old_site_address=excluded.old_site_address, new_site_address=excluded.new_site_address,
@@ -138,6 +139,7 @@ export class SqliteProjectRepository implements ProjectRepository {
           project.isTemporaryStorage === null ? null : project.isTemporaryStorage ? 1 : 0,
           project.customerId,
           project.contractId,
+          project.logisticsCompany,
           project.entryAt,
           project.region,
           project.oldSiteContact,
@@ -373,6 +375,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     isTemporaryStorage: toNullableBool(row.is_temporary_storage),
     customerId: row.customer_id === null ? null : String(row.customer_id),
     contractId: row.contract_id === null ? null : String(row.contract_id),
+    logisticsCompany: row.logistics_company === null ? null : String(row.logistics_company),
     entryAt: row.entry_at === null ? null : String(row.entry_at),
     region: row.region === null ? null : String(row.region),
     oldSiteContact: row.old_site_contact === null ? null : String(row.old_site_contact),

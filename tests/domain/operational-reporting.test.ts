@@ -42,6 +42,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
     isTemporaryStorage: null,
     customerId: null,
     contractId: 'c1',
+    logisticsCompany: null,
     entryAt: '2026-07-01',
     region: 'East',
     oldSiteContact: null,

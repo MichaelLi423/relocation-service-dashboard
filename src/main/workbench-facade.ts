@@ -94,7 +94,7 @@ const hasProjectUpdateFields = (update: ProjectUpdatePayload): boolean => {
     enteredAt?: string | null;
   };
   return [
-    update.customerName, update.region,
+    update.customerName, update.region, update.logisticsCompany,
     update.contractStartDate, update.contractEndDate, legacy.contractStartAt, legacy.contractEndAt,
     update.oldSiteContact, update.newSiteContact, update.oldSiteAddress, update.newSiteAddress,
     update.plannedVisitAt, update.plannedTransportAt, update.plannedInstallAt, update.plannedInstallDoneAt,
@@ -528,7 +528,7 @@ export class WorkbenchFacade {
       projectId = project.id;
       projectService.linkCustomer(project.id, customer.id);
       projectService.setRegion(project.id, input.region);
-      projectService.updateBasicInfo(project.id, { oldSiteContact: input.oldSiteContact, newSiteContact: input.newSiteContact, oldSiteAddress: input.oldSiteAddress ?? null, newSiteAddress: input.newSiteAddress ?? null, contractStartDate: input.contractStartDate ?? null, contractEndDate: input.contractEndDate ?? null });
+      projectService.updateBasicInfo(project.id, { logisticsCompany: input.logisticsCompany, oldSiteContact: input.oldSiteContact, newSiteContact: input.newSiteContact, oldSiteAddress: input.oldSiteAddress ?? null, newSiteAddress: input.newSiteAddress ?? null, contractStartDate: input.contractStartDate ?? null, contractEndDate: input.contractEndDate ?? null });
       // 先记录未进单先执行事实，再写可能已到期的计划上门日期。到期自动推进后
       // 项目已是 executing，反过来再设置标签会被 LABEL_ONLY_PENDING 错误拒绝。
       if (input.intent === 'pre_entry_execution') {
@@ -661,10 +661,11 @@ export class WorkbenchFacade {
       if (
         update.oldSiteContact !== undefined || update.newSiteContact !== undefined ||
         update.oldSiteAddress !== undefined || update.newSiteAddress !== undefined ||
-        contractStartDate !== undefined || contractEndDate !== undefined
+        contractStartDate !== undefined || contractEndDate !== undefined || update.logisticsCompany !== undefined
       ) {
         const current = this.projects.findById(projectId)!;
         projectService.updateBasicInfo(projectId, {
+          logisticsCompany: update.logisticsCompany,
           oldSiteContact: update.oldSiteContact !== undefined ? update.oldSiteContact : current.oldSiteContact,
           newSiteContact: update.newSiteContact !== undefined ? update.newSiteContact : current.newSiteContact,
           oldSiteAddress: update.oldSiteAddress !== undefined ? update.oldSiteAddress : current.oldSiteAddress,

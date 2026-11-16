@@ -71,6 +71,7 @@ export interface FormalEntryInput {
  * 合同起止日期可空/可清除（补齐资料场景）：仅提交的字段生效，缺省保持现值；
  * 两者同时有值时必须校验截止不得早于开始。 */
 export interface BasicInfoInput {
+  logisticsCompany?: string | null;
   oldSiteContact?: string | null;
   newSiteContact?: string | null;
   oldSiteAddress?: string | null;
@@ -546,6 +547,9 @@ export class ProjectService {
       project.newSiteAddress = input.newSiteAddress?.trim() === '' ? null : (input.newSiteAddress?.trim() ?? null);
     }
     project.contractStartDate = start;
+    if (input.logisticsCompany !== undefined) {
+      project.logisticsCompany = input.logisticsCompany?.trim() || null;
+    }
     project.contractEndDate = end;
     project.updatedAt = this.now();
     this.projects.save(project);

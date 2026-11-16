@@ -2,7 +2,8 @@ import { seedHistoricalBatch } from '../helpers/historical-batch';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bootstrapDatabase } from '../../src/domain/capabilities/local-data-persistence/bootstrap';
 import { closeDatabase, prepareReadBigInt } from '../../src/domain/capabilities/local-data-persistence/connection';
-import { SqliteAccountRepository } from '../../src/domain/capabilities/local-data-persistence/repositories';
+import { SqliteAccountRepository, SqliteProjectRepository } from '../../src/domain/capabilities/local-data-persistence/repositories';
+import { projectSnapshotHash } from '../../src/domain/capabilities/local-data-persistence/target-snapshot';
 import {
   SqliteShipToAddressReader,
   SqliteShipToRepository,
@@ -51,6 +52,44 @@ function wizard(overrides: Partial<ProjectWizardPayload> = {}): ProjectWizardPay
 }
 
 describe('客户迭代 SQLite 回归', () => {
+  it('项目物流公司可选、后补修改清空及未传保留；仅字段更新持久化且不改状态、批次或导入快照', async () => {
+    const { facade, db } = await makeFacade();
+    const repo = new SqliteProjectRepository(db);
+    for (const logisticsCompany of [undefined, null, '', '   ', '  项目物流  ']) {
+      const id = projectIdOf(facade.v2Mutate({
+        op: 'create_project',
+        payload: wizard({ intent: 'draft', logisticsCompany }),
+      }));
+      const expected = logisticsCompany?.trim() || null;
+      expect(repo.findById(id)!.logisticsCompany).toBe(expected);
+      expect(facade.v2ProjectDetail(id).detail!.logisticsCompany).toBe(expected);
+    }
+    const projectId = projectIdOf(facade.v2Mutate({ op: 'create_project', payload: wizard({ intent: 'draft' }) }));
+    const batchId = seedHistoricalBatch(db, projectId, { transportCompany: '批次运输' });
+    // 已到期计划事实也不得因仅修改物流公司而重算状态。
+    db.prepare("UPDATE projects SET plan_visit_at='2000-01-01' WHERE id=?").run(projectId);
+    const before = repo.findById(projectId)!;
+    const batchBefore = db.prepare('SELECT * FROM batches WHERE id=?').get(batchId);
+    const snapshotBefore = projectSnapshotHash(db, projectId);
+    const auditBefore = db.prepare('SELECT * FROM project_status_transition_audit').all();
+    for (const [value, expected] of [
+      ['  后补物流  ', '后补物流'], ['修改物流', '修改物流'], [undefined, '修改物流'],
+      [null, null], ['新物流', '新物流'], ['   ', null],
+    ] as const) {
+      facade.v2Mutate({ op: 'update_project', payload: { projectId, logisticsCompany: value } });
+      expect(repo.findById(projectId)!.logisticsCompany).toBe(expected);
+      expect(facade.v2ProjectDetail(projectId).detail!.logisticsCompany).toBe(expected);
+      expect(repo.findById(projectId)!.status).toBe(before.status);
+      expect(db.prepare('SELECT * FROM batches WHERE id=?').get(batchId)).toEqual(batchBefore);
+      expect(projectSnapshotHash(db, projectId)).toBe(snapshotBefore);
+      expect(db.prepare('SELECT * FROM project_status_transition_audit').all()).toEqual(auditBefore);
+    }
+    facade.v2Mutate({ op: 'update_project', payload: { projectId, logisticsCompany: '保留物流' } });
+    facade.v2Mutate({ op: 'update_project', payload: { projectId, projectNote: '其他字段' } });
+    expect(repo.findById(projectId)!.logisticsCompany).toBe('保留物流');
+    closeDatabase(db);
+  });
+
   it('二维码统计跟随关键词和日期，跨分页保持全量统计，空结果为零', async () => {
     const { facade, db } = await makeFacade();
     for (const [applicant, requestedAt, types] of [

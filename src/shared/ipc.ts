@@ -724,6 +724,8 @@ export interface WorkbenchV2ProjectDetailDto {
   tagIds?: readonly string[];
   groupedTags?: readonly ProjectTagGroupSummaryDto[];
   detail: {
+    /** 项目级物流公司（可后补；与批次 transportCompany 独立）。 */
+    logisticsCompany: string | null;
     managerApprovalReason: string | null;
     managerApprovalMissing: string | null;
     /** 是否批复（v15 新增可空 boolean 事实；空 = 未填写）。 */
@@ -1572,6 +1574,8 @@ export interface WorkbenchV2MutationResult {
 }
 
 export interface ProjectWizardPayload {
+  /** 项目级物流公司（可选；trim 后空白归 null，与批次运输公司独立）。 */
+  logisticsCompany?: string | null;
   /**
    * 新建项目意图（intent 决定是否正式进单，不再由 ECC 推断）：
    * - 'formal'：正式进单（必填合同/客户/ECC/进单日期；旧址/新址/仪器数量可空，
@@ -1666,6 +1670,8 @@ export interface ProjectWizardPayload {
  * 不提供仪器名称 / 序列号 / 服务单号修改。
  */
 export interface ProjectUpdatePayload {
+  /** 项目级物流公司；undefined 保留、null/trim 后空白清空，不触发状态流转。 */
+  logisticsCompany?: string | null;
   /** 目标项目 id（renderer 打包进 payload，与请求顶层 projectId 等价）。 */
   projectId: string;
   /** 客户重关联：按去除首尾空白后的名称全局唯一匹配，不存在则登记新客户并关联。 */

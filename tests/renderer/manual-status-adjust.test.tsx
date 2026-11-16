@@ -81,6 +81,7 @@ function createTestDetail(): WorkbenchV2ProjectDetailDto {
       newSiteAddress: null,
       contractStartDate: null,
       contractEndDate: null,
+      logisticsCompany: null,
       planVisitAt: null,
       planTransportAt: null,
       siteConfirmed: false,

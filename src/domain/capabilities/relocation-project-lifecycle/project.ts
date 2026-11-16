@@ -37,6 +37,8 @@ export interface Project {
   customerId: string | null;
   /** 关联合同（内部 ID）；待进单阶段合同可空，正式进单前必须补齐。 */
   contractId: string | null;
+  /** 项目级物流公司（可后补；独立于批次运输公司，不触发状态流转）。 */
+  logisticsCompany: string | null;
   /** 进单日期（业务日期）；待进单可空，正式进单必填默认当前可补录。 */
   entryAt: BusinessDate | null;
   /** 区域（手工文本，trim 后精确分组）。 */
@@ -101,6 +103,7 @@ export interface CreateProjectInput {
   updatedAt?: string;
   customerId?: string | null;
   contractId?: string | null;
+  logisticsCompany?: string | null;
 }
 
 export function createPendingProject(input: CreateProjectInput = {}): Project {
@@ -119,6 +122,7 @@ export function createPendingProject(input: CreateProjectInput = {}): Project {
     isTemporaryStorage: null,
     customerId: input.customerId ?? null,
     contractId: input.contractId ?? null,
+    logisticsCompany: input.logisticsCompany?.trim() || null,
     entryAt: null,
     region: null,
     oldSiteContact: null,

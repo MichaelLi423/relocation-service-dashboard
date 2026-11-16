@@ -33,7 +33,7 @@ function detail(): WorkbenchV2ProjectDetailDto {
       managerApprovalReason: null, managerApprovalMissing: null, managerApproved: null,
       projectNote: null, temporaryStorageAddress: null, isTemporaryStorage: null,
       oldSiteContact: null, newSiteContact: null, oldSiteAddress: null, newSiteAddress: null,
-      contractStartDate: null, contractEndDate: null, planVisitAt: null, planTransportAt: null, siteConfirmed: false,
+      contractStartDate: null, contractEndDate: null, logisticsCompany: null, planVisitAt: null, planTransportAt: null, siteConfirmed: false,
       plannedInstallAt: null, plannedInstallDoneAt: null, actualInstallDoneAt: null,
       acceptanceReport: false, acceptanceReportDate: null, cancelledAt: null, cancelReason: null,
       temporaryInstrumentCount: null, temporaryInstrumentName: null, temporaryInstrumentModel: null, temporaryHasUps: null,
