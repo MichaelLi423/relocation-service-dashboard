@@ -279,7 +279,7 @@ describe('中大型项目开单独立入口与表单交互 (Task 4.1)', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('请填写服务单号');
   });
 
-  it('保存成功保留全部字段并锁定，显式传递 workScope，不重复创建，手动关闭不提示未保存', async () => {
+  it('保存成功保留全部字段且可修改，显式传递 workScope，未改不重复创建，直接关闭不确认', async () => {
     const api = mockApi();
     Object.defineProperty(window, 'workbench', { value: api, configurable: true });
     render(<App />);
@@ -327,9 +327,9 @@ describe('中大型项目开单独立入口与表单交互 (Task 4.1)', () => {
     ] as const;
     for (const [label, value] of values) {
       expect(within(dialog).getByLabelText(label)).toHaveValue(value);
-      expect(within(dialog).getByLabelText(label)).toBeDisabled();
+      expect(within(dialog).getByLabelText(label)).toBeEnabled();
     }
-    expect(within(dialog).getByText(/内容仅供查看，请点击右上角关闭/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/修改信息并使用新的服务单号，可继续新增开单/)).toBeInTheDocument();
     fireEvent.submit(form);
     expect(api.v2Mutate).toHaveBeenCalledTimes(1);
     fireEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
@@ -400,7 +400,7 @@ describe('中大型项目开单独立入口与表单交互 (Task 4.1)', () => {
     expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled();
   });
 
-  it('写入成功但刷新失败仍保持已保存状态，不允许再次创建且可直接关闭', async () => {
+  it('写入成功但刷新失败仍登记单号防重，并允许用新单号继续新增', async () => {
     const api = mockApi({
       v2Overview: vi.fn().mockResolvedValueOnce(overview).mockRejectedValue(new Error('概览刷新失败')),
     });
@@ -417,10 +417,114 @@ describe('中大型项目开单独立入口与表单交互 (Task 4.1)', () => {
     await waitFor(() => { expect(screen.getByText('概览刷新失败')).toBeInTheDocument(); });
     expect(api.v2Overview).toHaveBeenCalledTimes(2);
     expect(within(dialog).getByLabelText(/服务单号/)).toHaveValue('SO-REFRESH-FAIL');
-    expect(within(dialog).getByLabelText(/客户单位/)).toBeDisabled();
+    expect(within(dialog).getByLabelText(/客户单位/)).toBeEnabled();
     fireEvent.submit(form);
     expect(api.v2Mutate).toHaveBeenCalledTimes(1);
+    fireEvent.change(within(dialog).getByLabelText(/客户单位/), { target: { value: '下一单客户' } });
+    fireEvent.submit(form);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('该服务单号已保存');
+    expect(api.v2Mutate).toHaveBeenCalledTimes(1);
+    fireEvent.change(within(dialog).getByLabelText(/服务单号/), { target: { value: 'SO-AFTER-REFRESH-FAIL' } });
+    fireEvent.submit(form);
+    await waitFor(() => { expect(api.v2Mutate).toHaveBeenCalledTimes(2); });
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled(); });
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '关闭' })).toBeEnabled(); });
     fireEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
+    expect(screen.queryByRole('dialog', { name: '中大型项目开单' })).not.toBeInTheDocument();
+  });
+
+  it('连续保存两条不同单号的独立记录，不修改前一条，且会话内旧单号始终不能重用', async () => {
+    const api = mockApi();
+    Object.defineProperty(window, 'workbench', { value: api, configurable: true });
+    render(<App />);
+    await screen.findByRole('heading', { name: /项目队列/ });
+    fireEvent.click(screen.getByRole('button', { name: '中大型项目开单' }));
+    const dialog = await screen.findByRole('dialog', { name: '中大型项目开单' });
+    const form = dialog.querySelector('form')!;
+    const change = (label: RegExp, value: string) =>
+      fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+    change(/服务单号/, ' SO-FIRST ');
+    change(/客户单位/, ' 第一单客户 ');
+    change(/工程师/, ' 工程师甲 ');
+    change(/备注/, ' 第一单备注 ');
+    fireEvent.submit(form);
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled(); });
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '关闭' })).toBeEnabled(); });
+    const firstRequest = vi.mocked(api.v2Mutate).mock.calls[0]![0];
+    const firstRequestCopy = structuredClone(firstRequest);
+    // 规范化后内容未变，仍为已保存，不因首尾空白差异重复提交。
+    change(/服务单号/, 'SO-FIRST');
+    change(/工程师/, '工程师甲');
+    expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled();
+    fireEvent.submit(form);
+    expect(api.v2Mutate).toHaveBeenCalledTimes(1);
+    change(/客户单位/, '第二单客户');
+    change(/备注/, '第二单备注');
+    fireEvent.submit(form);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('请使用新的服务单号继续新增');
+    expect(api.v2Mutate).toHaveBeenCalledTimes(1);
+    change(/服务单号/, ' SO-SECOND ');
+    fireEvent.submit(form);
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled(); });
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '关闭' })).toBeEnabled(); });
+    expect(api.v2Mutate).toHaveBeenCalledTimes(2);
+    expect(firstRequest).toEqual(firstRequestCopy);
+    expect(firstRequest).toEqual({
+      op: 'submit_action',
+      action: { type: 'order', values: {
+        workScope: 'medium_large', orderType: 'relocation', serviceOrderNo: 'SO-FIRST',
+        orderedAt: expect.any(String), customerName: '第一单客户', engineer: '工程师甲', note: '第一单备注',
+      } },
+    });
+    expect(api.v2Mutate).toHaveBeenLastCalledWith({
+      op: 'submit_action',
+      action: { type: 'order', values: {
+        workScope: 'medium_large', orderType: 'relocation', serviceOrderNo: 'SO-SECOND',
+        orderedAt: expect.any(String), customerName: '第二单客户', engineer: '工程师甲', note: '第二单备注',
+      } },
+    });
+    fireEvent.submit(form);
+    expect(api.v2Mutate).toHaveBeenCalledTimes(2);
+    change(/服务单号/, ' SO-FIRST ');
+    fireEvent.submit(form);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('该服务单号已保存');
+    expect(api.v2Mutate).toHaveBeenCalledTimes(2);
+  });
+
+  it('每次成功后直接关闭不确认，成功后首次及后续编辑关闭均需确认', async () => {
+    render(<App />);
+    await screen.findByRole('heading', { name: /项目队列/ });
+    fireEvent.click(screen.getByRole('button', { name: '中大型项目开单' }));
+    let dialog = await screen.findByRole('dialog', { name: '中大型项目开单' });
+    fireEvent.change(within(dialog).getByLabelText(/服务单号/), { target: { value: 'SO-CLEAN' } });
+    fireEvent.change(within(dialog).getByLabelText(/客户单位/), { target: { value: '客户' } });
+    fireEvent.submit(dialog.querySelector('form')!);
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '关闭' })).toBeEnabled(); });
+    expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
+    expect(screen.queryByText(/放弃修改/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: '中大型项目开单' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '中大型项目开单' }));
+    dialog = await screen.findByRole('dialog', { name: '中大型项目开单' });
+    fireEvent.change(within(dialog).getByLabelText(/服务单号/), { target: { value: 'SO-DIRTY' } });
+    fireEvent.change(within(dialog).getByLabelText(/客户单位/), { target: { value: '客户' } });
+    fireEvent.submit(dialog.querySelector('form')!);
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled(); });
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '关闭' })).toBeEnabled(); });
+    fireEvent.change(within(dialog).getByLabelText(/备注/), { target: { value: '下一单草稿' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
+    expect(screen.getByRole('button', { name: '放弃修改' })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.change(within(dialog).getByLabelText(/服务单号/), { target: { value: 'SO-DIRTY-NEXT' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: '放弃修改' })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.submit(dialog.querySelector('form')!);
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '已保存' })).toBeDisabled(); });
+    await waitFor(() => { expect(within(dialog).getByRole('button', { name: '关闭' })).toBeEnabled(); });
+    // 第二次成功也必须清除本轮编辑的脏状态。
+    fireEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
+    expect(screen.queryByText(/放弃修改/)).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: '中大型项目开单' })).not.toBeInTheDocument();
   });
 });

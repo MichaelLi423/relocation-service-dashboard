@@ -366,7 +366,7 @@ export function WorkbenchV2({
   const [warningToast, setWarningToast] = useState("");
   const [layer, setLayer] = useState<LayerState | null>(null);
   const [tagEditGuard, setTagEditGuard] = useState({ dirty: false, busy: false });
-  const [largeOrderGuard, setLargeOrderGuard] = useState({ saved: false, busy: false });
+  const [largeOrderGuard, setLargeOrderGuard] = useState({ savedCount: 0, busy: false });
   const [historyImport, setHistoryImport] = useState(false);
   const [dataMenuOpen, setDataMenuOpen] = useState(false);
   const [publicationOpen, setPublicationOpen] = useState(false);
@@ -1515,7 +1515,7 @@ export function WorkbenchV2({
               : layer.kind === "independent"
                 ? independentRefresh
                 : layer.kind === "large-project-order"
-                  ? largeOrderGuard.saved
+                  ? largeOrderGuard.savedCount
                   : undefined
           }
           onClose={() => setLayer(null)}
@@ -2886,10 +2886,11 @@ function LargeProjectOrderForm({
   onStateChange,
 }: {
   onSave: (action: WorkbenchActionPayload, onCommitted: () => void) => Promise<void>;
-  onStateChange: (state: { saved: boolean; busy: boolean }) => void;
+  onStateChange: (state: { savedCount: number; busy: boolean }) => void;
 }): JSX.Element {
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState("");
+  const [savedCount, setSavedCount] = useState(0);
   const [error, setError] = useState("");
   const [orderType, setOrderType] = useState<"relocation" | "certification" | "parts_by_mail" | "pm">("relocation");
   const [serviceOrderNo, setServiceOrderNo] = useState("");
@@ -2898,15 +2899,26 @@ function LargeProjectOrderForm({
   const [engineer, setEngineer] = useState("");
   const [note, setNote] = useState("");
   const submitLock = useRef(false);
-  const committed = useRef(false);
+  const savedOrderNos = useRef(new Set<string>());
+  const values = {
+    workScope: "medium_large" as const,
+    orderType,
+    serviceOrderNo: serviceOrderNo.trim(),
+    orderedAt: orderedAt.trim() || todayDate(),
+    customerName: customerName.trim(),
+    engineer: engineer.trim() || null,
+    ...(note.trim() ? { note: note.trim() } : {}),
+  };
+  const snapshot = JSON.stringify(values);
+  const saved = snapshot === savedSnapshot;
 
   useEffect(() => {
-    onStateChange({ saved, busy });
-  }, [saved, busy, onStateChange]);
+    onStateChange({ savedCount, busy });
+  }, [savedCount, busy, onStateChange]);
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (submitLock.current || committed.current) return;
+    if (submitLock.current || saved) return;
     const trimmedCustomer = customerName.trim();
     if (!trimmedCustomer) {
       setError("请填写客户单位");
@@ -2917,28 +2929,27 @@ function LargeProjectOrderForm({
       setError("请填写服务单号");
       return;
     }
+    if (savedOrderNos.current.has(trimmedOrderNo)) {
+      setError("该服务单号已保存。请使用新的服务单号继续新增，不会修改已保存记录。");
+      return;
+    }
     submitLock.current = true;
     setBusy(true);
     setError("");
+    let committed = false;
     try {
       await onSave({
         type: "order",
-        values: {
-          workScope: "medium_large",
-          orderType,
-          serviceOrderNo: trimmedOrderNo,
-          orderedAt: orderedAt.trim() || todayDate(),
-          customerName: trimmedCustomer,
-          engineer: engineer.trim() || null,
-          ...(note.trim() ? { note: note.trim() } : {}),
-        },
+        values,
       }, () => {
-        // 写入成功即锁定，后续刷新失败也不能再次创建。
-        committed.current = true;
-        setSaved(true);
+        // 写入成功即登记单号并重置脏状态，刷新失败也不能重复创建。
+        committed = true;
+        savedOrderNos.current.add(trimmedOrderNo);
+        setSavedSnapshot(snapshot);
+        setSavedCount((count) => count + 1);
       });
     } catch (cause) {
-      setError(committed.current
+      setError(committed
         ? `开单已保存，但刷新失败：${messageOf(cause)}。请勿重复开单。`
         : messageOf(cause));
     } finally {
@@ -2958,7 +2969,7 @@ function LargeProjectOrderForm({
           className="button primary"
           disabled={busy || saved}
         >
-          {saved ? "已保存" : busy ? "正在保存…" : "保存开单"}
+          {busy ? "正在保存…" : saved ? "已保存" : "保存开单"}
         </button>
       </LayerHeaderAction>
       <p className="notice">
@@ -2968,7 +2979,7 @@ function LargeProjectOrderForm({
         <Select
           name="orderType"
           label="开单类型"
-          disabled={busy || saved}
+          disabled={busy}
           value={orderType}
           onChange={(event) =>
             setOrderType(
@@ -2985,7 +2996,7 @@ function LargeProjectOrderForm({
         <Field
           name="serviceOrderNo"
           label="服务单号"
-          disabled={busy || saved}
+          disabled={busy}
           required
           value={serviceOrderNo}
           onChange={(event) => setServiceOrderNo(event.target.value)}
@@ -2994,7 +3005,7 @@ function LargeProjectOrderForm({
         <Field
           name="orderedAt"
           label="开单日期"
-          disabled={busy || saved}
+          disabled={busy}
           type="date"
           required
           value={orderedAt}
@@ -3003,7 +3014,7 @@ function LargeProjectOrderForm({
         <Field
           name="customerName"
           label="客户单位"
-          disabled={busy || saved}
+          disabled={busy}
           required
           value={customerName}
           onChange={(event) => setCustomerName(event.target.value)}
@@ -3013,7 +3024,7 @@ function LargeProjectOrderForm({
         <Field
           name="engineer"
           label="工程师"
-          disabled={busy || saved}
+          disabled={busy}
           optional
           value={engineer}
           onChange={(event) => setEngineer(event.target.value)}
@@ -3022,7 +3033,7 @@ function LargeProjectOrderForm({
         <Field
           name="note"
           label="备注"
-          disabled={busy || saved}
+          disabled={busy}
           optional
           value={note}
           onChange={(event) => setNote(event.target.value)}
@@ -3035,7 +3046,7 @@ function LargeProjectOrderForm({
         </div>
       )}
       <div className="form-footer">
-        <span>{saved ? "开单已保存，内容仅供查看，请点击右上角关闭。" : "中大型开单独立保存，不关联任何搬迁项目"}</span>
+        <span>{saved ? "开单已保存。修改信息并使用新的服务单号，可继续新增开单。" : "修改信息并使用新的服务单号，可继续新增开单，不会修改已保存记录。"}</span>
       </div>
     </form>
   );
