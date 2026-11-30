@@ -556,7 +556,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
     const table = (await screen.findByRole('columnheader', { name: '仪器产商' })).closest('table')!;
     expect(within(table).getByRole('columnheader', { name: '服务级别' })).toBeInTheDocument();
     expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
-      '仪器名称', '仪器产商', '型号', '序列号', '服务级别', '物流费用记录', 'UPS', '二维码', '操作',
+      '仪器名称', '仪器产商', '型号', '序列号', '服务级别', 'UPS', '二维码', '操作',
     ]);
     const cells = within(within(table).getByRole('row', { name: /仪器 0 / })).getAllByRole('cell');
     expect(cells[3]).toHaveTextContent('SN-0');
@@ -608,6 +608,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
     const cells = within(row).getAllByRole('cell');
     expect(within(cells[3]!).getByLabelText('序列号')).toHaveValue('SN-0');
     expect(within(cells[4]!).getByLabelText('服务级别')).toHaveValue('金牌');
+    expect(within(cells[5]!).getByLabelText('是否 UPS')).toBeInTheDocument();
     expect(within(row).queryByRole('textbox', { name: '仪器名称' })).not.toBeInTheDocument();
     fireEvent.change(within(row).getByLabelText('仪器厂商'), { target: { value: '新厂商' } });
     fireEvent.change(within(row).getByLabelText('型号'), { target: { value: '7900X' } });
