@@ -556,12 +556,12 @@ describe('Oracle #10 bounded workbench renderer', () => {
     const table = (await screen.findByRole('columnheader', { name: '仪器产商' })).closest('table')!;
     expect(within(table).getByRole('columnheader', { name: '服务级别' })).toBeInTheDocument();
     expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
-      '仪器名称', '仪器产商', '型号', '序列号', '服务级别', 'UPS', '二维码', '操作',
+      '仪器名称', '仪器产商', '型号', '序列号', '服务级别', 'UPS', '操作',
     ]);
     const cells = within(within(table).getByRole('row', { name: /仪器 0 / })).getAllByRole('cell');
     expect(cells[3]).toHaveTextContent('SN-0');
     expect(cells[4]).toHaveTextContent('金牌');
-    expect(within(table).queryByRole('columnheader', { name: '二维码是否申请' })).not.toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: /二维码/ })).not.toBeInTheDocument();
     expect(table).toHaveTextContent('产商 0'); expect(table).toHaveTextContent('金牌');
   });
 
@@ -601,11 +601,12 @@ describe('Oracle #10 bounded workbench renderer', () => {
 
   it('仪器单行行内编辑五个字段，明确保存；失败保留编辑态并就地提示，成功退出', async () => {
     const api = mockApi(); vi.mocked(api.v2Mutate).mockRejectedValueOnce(new Error('序列号重复')); Object.defineProperty(window, 'workbench', { value: api, configurable: true }); render(<App />);
-    const instrumentTable = (await screen.findByRole('columnheader', { name: '二维码' })).closest('table')!;
+    const instrumentTable = (await screen.findByRole('columnheader', { name: '仪器产商' })).closest('table')!;
     fireEvent.click(within(instrumentTable).getAllByRole('button', { name: '编辑' })[0]!);
     expect(screen.queryByRole('dialog', { name: '编辑仪器资料' })).not.toBeInTheDocument();
     const row = within(instrumentTable).getByRole('row', { name: /仪器 0/ });
     const cells = within(row).getAllByRole('cell');
+    expect(cells).toHaveLength(7);
     expect(within(cells[3]!).getByLabelText('序列号')).toHaveValue('SN-0');
     expect(within(cells[4]!).getByLabelText('服务级别')).toHaveValue('金牌');
     expect(within(cells[5]!).getByLabelText('是否 UPS')).toBeInTheDocument();

@@ -2365,7 +2365,6 @@ function SectionTable({
                   <td><input aria-label="序列号" value={instrumentDraft.serialNo ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, serialNo: event.target.value })} /></td>
                   <td><input aria-label="服务级别" value={instrumentDraft.serviceLevel ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, serviceLevel: event.target.value })} /></td>
                   <td><select aria-label="是否 UPS" value={instrumentDraft.ups ? "true" : "false"} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, ups: event.target.value === "true" })}><option value="true">是</option><option value="false">否</option></select></td>
-                  <td>{formatCell("qrRequested", row.qrRequested)}<small className="inline-readonly-note">只读</small></td>
                 </>
               ) : sectionColumns(page.kind).map((column) => (
                   <td key={column}>{formatCell(column, sectionCellValue(row, column))}</td>
@@ -2427,7 +2426,7 @@ function SectionTable({
 
 function sectionColumns(kind: WorkbenchV2SectionKind): string[] {
   return kind === "instruments"
-    ? ["name", "manufacturer", "model", "serialNo", "serviceLevel", "ups", "qrRequested"]
+    ? ["name", "manufacturer", "model", "serialNo", "serviceLevel", "ups"]
     : kind === "batches"
       ? [
           "planTransportDate",
@@ -2464,7 +2463,6 @@ function columnLabel(key: string): string {
         serviceLevel: "服务级别",
         serialNo: "序列号",
         ups: "UPS",
-        qrRequested: "二维码",
         planTransportDate: "运输日期",
         transportCompany: "运输公司",
         budgetPrice: "合同预算价",
@@ -2504,10 +2502,6 @@ function sectionCellValue(
   return values[column];
 }
 function formatCell(column: string, value: unknown): ReactNode {
-  if (column === "qrRequested")
-    return value
-      ? <span className="record-state qr-marked" aria-label="已申请二维码">已申请</span>
-      : <span className="record-state qr-unmarked">未申请</span>;
   if (column === "engineer" && (value === null || value === "")) return "待补";
   if (value === null || value === "") return "—";
   if (column === "orderType")
