@@ -1830,6 +1830,14 @@ function ReminderBrowserV2({
   </div>;
 }
 
+function executionContact(detail?: WorkbenchV2ProjectDetailDto["detail"]): string {
+  return `${detail?.oldSiteContact || "旧址联系人待补"} · ${detail?.newSiteContact || "新址联系人待补"}`;
+}
+
+function projectNoteText(detail?: WorkbenchV2ProjectDetailDto["detail"]): string {
+  return detail?.projectNote || "暂无备注";
+}
+
 function ProjectContext({
   project,
   detail,
@@ -1967,15 +1975,12 @@ function ProjectContext({
       <div className="context-section" aria-label="项目备注">
         <h3>项目备注</h3>
         <p className={`context-note ${detail?.detail?.projectNote ? "" : "is-empty"}`}>
-          {detail?.detail?.projectNote || "暂无备注"}
+          {projectNoteText(detail?.detail)}
         </p>
       </div>
       <div className="context-section">
         <h3>执行联系</h3>
-        <p>
-          {detail?.detail?.oldSiteContact || "旧址联系人待补"} ·{" "}
-          {detail?.detail?.newSiteContact || "新址联系人待补"}
-        </p>
+        <p>{executionContact(detail?.detail)}</p>
       </div>
     </aside>
   );
@@ -2222,6 +2227,7 @@ function ProjectDetails({
         ) : (
           <SectionTable
             page={section}
+            projectDetail={detail?.detail}
             onInvoiceEdit={onInvoiceEdit}
             onInvoiceRevoke={onInvoiceRevoke}
             onDamageUpdate={onDamageUpdate}
@@ -2260,6 +2266,7 @@ function ProjectDetails({
 
 function SectionTable({
   page,
+  projectDetail,
   onInvoiceEdit,
   onInvoiceRevoke,
   onDamageUpdate,
@@ -2268,6 +2275,7 @@ function SectionTable({
   onDelete,
 }: {
   page: WorkbenchV2SectionPageDto | null;
+  projectDetail?: WorkbenchV2ProjectDetailDto["detail"];
   onInvoiceEdit: (
     invoice: Extract<WorkbenchV2SectionRow, { kind: "invoices" }>,
   ) => void;
@@ -2329,8 +2337,15 @@ function SectionTable({
       setInstrumentSaving(false);
     }
   }
-  if (!page?.rows.length)
-    return <Empty title="暂无记录" copy="通过就近记录入口新增业务事实。" />;
+  const emptyState = <Empty title="暂无记录" copy="通过就近记录入口新增业务事实。" />;
+  if (!page || (!page.rows.length && page.kind !== "instruments"))
+    return emptyState;
+  const columns = sectionColumns(page.kind);
+  const headers = [
+    ...columns.map(columnLabel),
+    ...(page.kind === "instruments" ? ["联系人", "备注"] : []),
+    "操作",
+  ];
   return (
     <div className="table-scroll">
       <table className={`data-table${page.kind === "orders" ? " project-orders-table" : ""}`}>
@@ -2346,13 +2361,13 @@ function SectionTable({
         )}
         <thead>
           <tr>
-            {sectionColumns(page.kind).map((column) => (
-              <th key={column}>{columnLabel(column)}</th>
+            {headers.map((label) => (
+              <th key={label}>{label}</th>
             ))}
-            <th>操作</th>
           </tr>
         </thead>
         <tbody>
+          {!page.rows.length && <tr><td colSpan={headers.length}>{emptyState}</td></tr>}
           {page.rows.map((row) => {
             const editing = row.kind === "instruments" && row.id === editingId;
             return (
@@ -2366,9 +2381,15 @@ function SectionTable({
                   <td><input aria-label="服务级别" value={instrumentDraft.serviceLevel ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, serviceLevel: event.target.value })} /></td>
                   <td><select aria-label="是否 UPS" value={instrumentDraft.ups ? "true" : "false"} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, ups: event.target.value === "true" })}><option value="true">是</option><option value="false">否</option></select></td>
                 </>
-              ) : sectionColumns(page.kind).map((column) => (
+              ) : columns.map((column) => (
                   <td key={column}>{formatCell(column, sectionCellValue(row, column))}</td>
                 ))}
+              {row.kind === "instruments" && (
+                <>
+                  <td><span className="instrument-project-text">{executionContact(projectDetail)}</span></td>
+                  <td><span className="instrument-project-text">{projectNoteText(projectDetail)}</span></td>
+                </>
+              )}
               {row.kind === "invoices" && (
                 <td>
                   {row.active ? (

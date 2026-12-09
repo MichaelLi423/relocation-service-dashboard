@@ -556,7 +556,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
     const table = (await screen.findByRole('columnheader', { name: '仪器产商' })).closest('table')!;
     expect(within(table).getByRole('columnheader', { name: '服务级别' })).toBeInTheDocument();
     expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
-      '仪器名称', '仪器产商', '型号', '序列号', '服务级别', 'UPS', '操作',
+      '仪器名称', '仪器产商', '型号', '序列号', '服务级别', 'UPS', '联系人', '备注', '操作',
     ]);
     const cells = within(within(table).getByRole('row', { name: /仪器 0 / })).getAllByRole('cell');
     expect(cells[3]).toHaveTextContent('SN-0');
@@ -574,6 +574,23 @@ describe('Oracle #10 bounded workbench renderer', () => {
     fireEvent.click(within(row).getByText('客户 2'));
     await waitFor(() => expect(api.v2ProjectDetail).toHaveBeenCalledWith('p-2'));
     expect(screen.getByRole('region', { name: '客户 2' })).toHaveTextContent('ECC-000002');
+  });
+
+  it('仪器行随所选项目显示执行联系人和项目备注', async () => {
+    const api = mockApi({ v2ProjectDetail: async (id) => {
+      const dto = detailOf(id === 'p-1' ? project(1) : project(2));
+      Object.assign(dto.detail!, { oldSiteContact: `${id} 旧址联系人`, newSiteContact: `${id} 新址联系人`, projectNote: `${id} 项目备注` });
+      return dto;
+    } });
+    Object.defineProperty(window, 'workbench', { value: api, configurable: true });
+    render(<App />);
+    for (const id of ['p-1', 'p-2']) {
+      if (id === 'p-2') fireEvent.click(within(await screen.findByRole('grid', { name: '项目队列' })).getByRole('row', { name: /^客户 2 / }));
+      const detail = await screen.findByRole('region', { name: `客户 ${id.slice(2)}` });
+      const instrument = (await within(detail).findByText('仪器 0')).closest('tr')!;
+      expect(await within(instrument).findByRole('cell', { name: `${id} 旧址联系人 · ${id} 新址联系人` })).toBeInTheDocument();
+      expect(within(instrument).getByRole('cell', { name: `${id} 项目备注` })).toBeInTheDocument();
+    }
   });
 
   it('mutation 仅走 v2Mutate，并按 tags 局部刷新', async () => {
@@ -606,7 +623,9 @@ describe('Oracle #10 bounded workbench renderer', () => {
     expect(screen.queryByRole('dialog', { name: '编辑仪器资料' })).not.toBeInTheDocument();
     const row = within(instrumentTable).getByRole('row', { name: /仪器 0/ });
     const cells = within(row).getAllByRole('cell');
-    expect(cells).toHaveLength(7);
+    expect(cells).toHaveLength(9);
+    expect(cells[6]).toHaveTextContent('旧址联系人待补 · 新址联系人待补');
+    expect(cells[7]).toHaveTextContent('暂无备注');
     expect(within(cells[3]!).getByLabelText('序列号')).toHaveValue('SN-0');
     expect(within(cells[4]!).getByLabelText('服务级别')).toHaveValue('金牌');
     expect(within(cells[5]!).getByLabelText('是否 UPS')).toBeInTheDocument();

@@ -252,6 +252,14 @@ html:has(.workbench-v2 .overlay) { overflow-y: hidden; }
 .project-orders-table td:nth-child(3) { white-space: nowrap; }
 .project-orders-table td:nth-child(5) { white-space: pre-wrap; }
 
+.instrument-project-text {
+  display: block;
+  min-inline-size: 8rem;
+  max-inline-size: 16rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* 序列号地址更新：所有桌面宽度均按登记、记录的任务顺序纵向排列。 */
 .wide-drawer .serial-address-module {
   grid-template-columns: minmax(0, 1fr);
