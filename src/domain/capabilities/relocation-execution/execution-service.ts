@@ -185,6 +185,8 @@ export class ExecutionService {
       manufacturer: input.manufacturer?.trim() === '' ? null : (input.manufacturer?.trim() ?? null),
       serviceLevel: input.serviceLevel?.trim() === '' ? null : (input.serviceLevel?.trim() ?? null),
       serialNo: serial,
+      contact: input.contact?.trim() || null,
+      note: input.note?.trim() || null,
       ups: input.ups ?? false,
       qrRequested: input.qrRequested ?? false,
       destinationShipToId: null,
@@ -255,13 +257,13 @@ export class ExecutionService {
   }
 
   /**
-   * 更新仪器非批次字段（厂商/型号/服务级别/序列号/UPS/"二维码是否申请"）。
+   * 更新仪器非批次字段（厂商/型号/服务级别/序列号/联系人/备注/UPS/"二维码是否申请"）。
    * "二维码是否申请"为负责人手工维护的是/否字段，不由二维码申请记录推导（4.10）。
    * 所属批次调整走 setInstrumentBatch（保留改批历史）。
    */
   updateInstrumentFields(
     instrumentId: string,
-    input: { manufacturer?: string | null; model?: string | null; serviceLevel?: string | null; serialNo?: string | null; ups?: boolean; qrRequested?: boolean },
+    input: Partial<Pick<Instrument, 'manufacturer' | 'model' | 'serviceLevel' | 'serialNo' | 'contact' | 'note' | 'ups' | 'qrRequested'>>,
     actor: ActorSnapshot,
   ): Instrument {
     const instrument = this.requireInstrument(instrumentId);
@@ -273,6 +275,12 @@ export class ExecutionService {
     }
     if (input.serviceLevel !== undefined) {
       instrument.serviceLevel = input.serviceLevel?.trim() === '' ? null : (input.serviceLevel?.trim() ?? null);
+    }
+    if (input.contact !== undefined) {
+      instrument.contact = input.contact?.trim() || null;
+    }
+    if (input.note !== undefined) {
+      instrument.note = input.note?.trim() || null;
     }
     if (input.serialNo !== undefined) {
       const serial = input.serialNo?.trim() === '' ? null : (input.serialNo?.trim() ?? null);

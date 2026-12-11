@@ -22,6 +22,30 @@ async function setup() {
 }
 
 describe('记录编辑 SQLite 集成', () => {
+  it('同一项目的仪器独立保存联系人和备注，未填、修改或清空都不影响项目和其他仪器', async () => {
+    const { db, facade } = await setup();
+    const projectId = facade.v2Mutate({ op: 'create_project', payload: { intent: 'draft', customerName: '仪器资料测试', region: 'East' } }).changed!.projectId!;
+    facade.v2Mutate({ op: 'update_project', payload: { projectId, oldSiteContact: '项目联系人', projectNote: '项目备注' } });
+    const add = (name: string, fields: { contact?: string; note?: string }) => facade.v2Mutate({
+      op: 'submit_action', projectId, action: { type: 'instrument', projectId, values: { name, ups: false, qrRequested: false, ...fields } },
+    });
+    add('仪器甲', { contact: '甲联系人', note: '第一行\n第二行' });
+    add('仪器乙', {});
+    const readRow = (name: string) => facade.v2SectionPage({ projectId, kind: 'instruments' }).rows.find(row => row.kind === 'instruments' && row.name === name)!;
+    expect(readRow('仪器甲')).toMatchObject({ contact: '甲联系人', note: '第一行\n第二行' });
+    const second = readRow('仪器乙');
+    expect(second).toMatchObject({ contact: null, note: null });
+    const payload = { instrumentId: second.id, manufacturer: null, serviceLevel: null, model: null, serialNo: null, ups: false, qrRequested: false, batchId: null };
+    facade.v2Mutate({ op: 'instrument_update', payload: { ...payload, contact: '乙联系人', note: '乙备注' } });
+    facade.v2Mutate({ op: 'instrument_update', payload: { ...payload, model: '新型号' } });
+    expect(readRow('仪器乙')).toMatchObject({ contact: '乙联系人', note: '乙备注' });
+    facade.v2Mutate({ op: 'instrument_update', payload: { ...payload, contact: null, note: '' } });
+    expect(readRow('仪器乙')).toMatchObject({ contact: null, note: null });
+    expect(readRow('仪器甲')).toMatchObject({ contact: '甲联系人', note: '第一行\n第二行' });
+    expect(facade.v2ProjectDetail(projectId).detail).toMatchObject({ oldSiteContact: '项目联系人', projectNote: '项目备注' });
+    db.close();
+  });
+
   it('仪器编辑原子更新字段和批次，同批次不新增改批历史，失败全回滚', async () => {
     const { db, facade } = await setup();
     const projectId = facade.v2Mutate({ op: 'create_project', payload: { intent: 'draft', customerName: '仪器编辑客户', region: 'East' } }).changed!.projectId!;

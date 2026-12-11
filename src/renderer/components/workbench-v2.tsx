@@ -2227,7 +2227,6 @@ function ProjectDetails({
         ) : (
           <SectionTable
             page={section}
-            projectDetail={detail?.detail}
             onInvoiceEdit={onInvoiceEdit}
             onInvoiceRevoke={onInvoiceRevoke}
             onDamageUpdate={onDamageUpdate}
@@ -2266,7 +2265,6 @@ function ProjectDetails({
 
 function SectionTable({
   page,
-  projectDetail,
   onInvoiceEdit,
   onInvoiceRevoke,
   onDamageUpdate,
@@ -2275,7 +2273,6 @@ function SectionTable({
   onDelete,
 }: {
   page: WorkbenchV2SectionPageDto | null;
-  projectDetail?: WorkbenchV2ProjectDetailDto["detail"];
   onInvoiceEdit: (
     invoice: Extract<WorkbenchV2SectionRow, { kind: "invoices" }>,
   ) => void;
@@ -2306,6 +2303,8 @@ function SectionTable({
       serviceLevel: instrument.serviceLevel,
       serialNo: instrument.serialNo,
       ups: instrument.ups,
+      contact: instrument.contact ?? null,
+      note: instrument.note ?? null,
       qrRequested: instrument.qrRequested,
       batchId: instrument.batchId,
     });
@@ -2328,6 +2327,8 @@ function SectionTable({
         model: instrumentDraft.model?.trim() || null,
         serviceLevel: instrumentDraft.serviceLevel?.trim() || null,
         serialNo: instrumentDraft.serialNo?.trim() || null,
+        contact: instrumentDraft.contact?.trim() || null,
+        note: instrumentDraft.note?.trim() || null,
       });
       setEditingId("");
       setInstrumentDraft(null);
@@ -2380,14 +2381,18 @@ function SectionTable({
                   <td><input aria-label="序列号" value={instrumentDraft.serialNo ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, serialNo: event.target.value })} /></td>
                   <td><input aria-label="服务级别" value={instrumentDraft.serviceLevel ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, serviceLevel: event.target.value })} /></td>
                   <td><select aria-label="是否 UPS" value={instrumentDraft.ups ? "true" : "false"} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, ups: event.target.value === "true" })}><option value="true">是</option><option value="false">否</option></select></td>
+                  <td><input aria-label="联系人" value={instrumentDraft.contact ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, contact: event.target.value })} /></td>
+                  <td><textarea aria-label="备注" rows={2} value={instrumentDraft.note ?? ""} onChange={(event) => setInstrumentDraft({ ...instrumentDraft, note: event.target.value })} /></td>
                 </>
-              ) : columns.map((column) => (
-                  <td key={column}>{formatCell(column, sectionCellValue(row, column))}</td>
-                ))}
-              {row.kind === "instruments" && (
+              ) : (
                 <>
-                  <td><span className="instrument-project-text">{executionContact(projectDetail)}</span></td>
-                  <td><span className="instrument-project-text">{projectNoteText(projectDetail)}</span></td>
+                  {columns.map((column) => <td key={column}>{formatCell(column, sectionCellValue(row, column))}</td>)}
+                  {row.kind === "instruments" && (
+                    <>
+                      <td><span className="instrument-text">{row.contact || "—"}</span></td>
+                      <td><span className="instrument-text">{row.note || "—"}</span></td>
+                    </>
+                  )}
                 </>
               )}
               {row.kind === "invoices" && (
@@ -2714,6 +2719,8 @@ function InstrumentRecordForm({
           serialNo: String(data.get("serialNo") || "").trim(),
           serviceLevel: String(data.get("serviceLevel") || "").trim(),
           ups: data.get("ups") === "true",
+          contact: String(data.get("contact") ?? "").trim() || null,
+          note: String(data.get("note") ?? "").trim() || null,
         },
       });
     } catch (cause) { setError(messageOf(cause)); } finally { setBusy(false); }
@@ -2740,6 +2747,8 @@ function InstrumentRecordForm({
             <Field name="serialNo" label="序列号" optional />
             <Field name="serviceLevel" label="服务级别" optional />
             <Select name="ups" label="UPS" required options={[["false", "否"], ["true", "是"]]} />
+            <Field name="contact" label="联系人" optional />
+            <TextArea name="note" label="备注" optional />
           </div>
           {error && <div className="inline-error" role="alert">{error}</div>}
           <div className="form-footer"><span>保存一台仪器</span></div>

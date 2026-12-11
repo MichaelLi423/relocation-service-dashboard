@@ -93,6 +93,8 @@ function makeInstrument(projectId: string): Instrument {
     manufacturer: null,
     serviceLevel: null,
     serialNo: 'SN-1',
+    contact: null,
+    note: null,
     ups: false,
     qrRequested: false,
     destinationShipToId: null,

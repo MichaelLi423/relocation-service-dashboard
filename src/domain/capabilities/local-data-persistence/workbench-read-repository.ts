@@ -1551,6 +1551,8 @@ export class WorkbenchReadRepository {
           manufacturer: nullString(r.manufacturer),
           serviceLevel: nullString(r.service_level),
           serialNo: nullString(r.serial_no),
+          contact: nullString(r.contact),
+          note: nullString(r.note),
           ups: toBool(r.ups),
           qrRequested: toBool(r.qr_requested),
           destinationShipToId: nullString(r.destination_ship_to_id),
@@ -1684,7 +1686,7 @@ const SECTION_SPECS: Record<
   },
   instruments: {
     baseSql:
-      'SELECT i.id, i.project_id, i.batch_id, i.name, i.model, i.manufacturer, i.service_level, i.serial_no, i.ups, i.qr_requested, i.destination_ship_to_id, i.created_at FROM instruments i WHERE i.project_id = ?',
+      'SELECT i.id, i.project_id, i.batch_id, i.name, i.model, i.manufacturer, i.service_level, i.serial_no, i.contact, i.note, i.ups, i.qr_requested, i.destination_ship_to_id, i.created_at FROM instruments i WHERE i.project_id = ?',
     countSql: 'SELECT COUNT(*) AS n FROM instruments WHERE project_id = ?',
     orderSql: 'ORDER BY i.created_at DESC, i.id DESC',
     cursorSql: '(i.created_at, i.id) < (?, ?)',

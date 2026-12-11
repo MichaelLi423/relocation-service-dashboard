@@ -70,7 +70,7 @@ function page(rows = firstProjects, cursor: string | null = 'cursor-2', total = 
 
 function section(kind: WorkbenchV2SectionPageDto['kind'], projectId = 'p-1'): WorkbenchV2SectionPageDto {
   const rows: WorkbenchV2SectionPageDto['rows'] = kind === 'instruments'
-    ? Array.from({ length: 25 }, (_, index) => ({ kind: 'instruments' as const, id: `i-${index}`, projectId, batchId: null, name: `仪器 ${index}`, manufacturer: `产商 ${index}`, serviceLevel: index === 0 ? '金牌' : null, model: null, serialNo: `SN-${index}`, ups: false, qrRequested: false, destinationShipToId: null, createdAt: '2026-08-08T00:00:00Z' }))
+    ? Array.from({ length: 25 }, (_, index) => ({ kind: 'instruments' as const, id: `i-${index}`, projectId, batchId: null, name: `仪器 ${index}`, manufacturer: `产商 ${index}`, serviceLevel: index === 0 ? '金牌' : null, model: null, serialNo: `SN-${index}`, ups: false, qrRequested: false, contact: index === 0 ? `${projectId} 仪器联系人` : null, note: index === 0 ? '原仪器备注\n第二行' : null, destinationShipToId: null, createdAt: '2026-08-08T00:00:00Z' }))
     : kind === 'batches'
       ? [{ kind: 'batches' as const, id: 'batch-1', projectId, planTransportDate: '2026-08-18', transportCompany: '华东运输', appliedAt: '2026-08-09', originalPrice: '1000.00', discountedPrice: '900.00', startedAt: null, createdAt: '2026-08-08T00:00:00Z' } as Extract<WorkbenchV2SectionPageDto['rows'][number], { kind: 'batches' }> & { appliedAt: string | null }]
       : kind === 'orders'
@@ -576,7 +576,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
     expect(screen.getByRole('region', { name: '客户 2' })).toHaveTextContent('ECC-000002');
   });
 
-  it('仪器行随所选项目显示执行联系人和项目备注', async () => {
+  it('仪器行只显示自身联系人和备注，空值不回退到项目资料', async () => {
     const api = mockApi({ v2ProjectDetail: async (id) => {
       const dto = detailOf(id === 'p-1' ? project(1) : project(2));
       Object.assign(dto.detail!, { oldSiteContact: `${id} 旧址联系人`, newSiteContact: `${id} 新址联系人`, projectNote: `${id} 项目备注` });
@@ -587,9 +587,17 @@ describe('Oracle #10 bounded workbench renderer', () => {
     for (const id of ['p-1', 'p-2']) {
       if (id === 'p-2') fireEvent.click(within(await screen.findByRole('grid', { name: '项目队列' })).getByRole('row', { name: /^客户 2 / }));
       const detail = await screen.findByRole('region', { name: `客户 ${id.slice(2)}` });
-      const instrument = (await within(detail).findByText('仪器 0')).closest('tr')!;
-      expect(await within(instrument).findByRole('cell', { name: `${id} 旧址联系人 · ${id} 新址联系人` })).toBeInTheDocument();
-      expect(within(instrument).getByRole('cell', { name: `${id} 项目备注` })).toBeInTheDocument();
+      expect(await screen.findByText(`${id} 旧址联系人 · ${id} 新址联系人`)).toBeInTheDocument();
+      expect(within(screen.getByLabelText('项目备注')).getByText(`${id} 项目备注`)).toBeInTheDocument();
+      const instrument = (await within(detail).findByRole('cell', { name: `${id} 仪器联系人` })).closest('tr')!;
+      const cells = within(instrument).getAllByRole('cell');
+      expect(cells[0]).toHaveTextContent('仪器 0');
+      expect(cells[6]).toHaveTextContent(`${id} 仪器联系人`);
+      expect(cells[7]?.textContent).toBe('原仪器备注\n第二行');
+      const emptyRow = (await within(detail).findByText('仪器 1')).closest('tr')!;
+      const emptyCells = within(emptyRow).getAllByRole('cell');
+      expect(emptyCells[6]?.textContent).toBe('—');
+      expect(emptyCells[7]?.textContent).toBe('—');
     }
   });
 
@@ -616,7 +624,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
     render(<App />); const grid = await screen.findByRole('grid', { name: '项目队列' }); const rows = within(grid).getAllByRole('row').slice(1); rows[0]!.focus(); fireEvent.keyDown(rows[0]!, { key: 'ArrowDown' }); expect(rows[1]).toHaveFocus(); fireEvent.keyDown(rows[1]!, { key: 'Enter' }); expect(rows[1]).toHaveAttribute('aria-selected', 'true'); fireEvent.keyDown(rows[1]!, { key: 'End' }); expect(rows.at(-1)).toHaveFocus(); fireEvent.keyDown(rows.at(-1)!, { key: 'Home' }); expect(rows[0]).toHaveFocus(); fireEvent.keyDown(rows[0]!, { key: ' ' }); expect(rows[0]).toHaveAttribute('aria-selected', 'true'); fireEvent.keyDown(rows[0]!, { key: 'PageDown' }); expect(await screen.findByText('客户 21')).toBeInTheDocument();
   });
 
-  it('仪器单行行内编辑五个字段，明确保存；失败保留编辑态并就地提示，成功退出', async () => {
+  it('仪器单行行内编辑联系人和备注；失败保留编辑态并就地提示，成功退出', async () => {
     const api = mockApi(); vi.mocked(api.v2Mutate).mockRejectedValueOnce(new Error('序列号重复')); Object.defineProperty(window, 'workbench', { value: api, configurable: true }); render(<App />);
     const instrumentTable = (await screen.findByRole('columnheader', { name: '仪器产商' })).closest('table')!;
     fireEvent.click(within(instrumentTable).getAllByRole('button', { name: '编辑' })[0]!);
@@ -624,8 +632,8 @@ describe('Oracle #10 bounded workbench renderer', () => {
     const row = within(instrumentTable).getByRole('row', { name: /仪器 0/ });
     const cells = within(row).getAllByRole('cell');
     expect(cells).toHaveLength(9);
-    expect(cells[6]).toHaveTextContent('旧址联系人待补 · 新址联系人待补');
-    expect(cells[7]).toHaveTextContent('暂无备注');
+    expect(within(cells[6]!).getByLabelText('联系人')).toHaveValue('p-1 仪器联系人');
+    expect(within(cells[7]!).getByLabelText('备注')).toHaveValue('原仪器备注\n第二行');
     expect(within(cells[3]!).getByLabelText('序列号')).toHaveValue('SN-0');
     expect(within(cells[4]!).getByLabelText('服务级别')).toHaveValue('金牌');
     expect(within(cells[5]!).getByLabelText('是否 UPS')).toBeInTheDocument();
@@ -635,14 +643,47 @@ describe('Oracle #10 bounded workbench renderer', () => {
     fireEvent.change(within(row).getByLabelText('服务级别'), { target: { value: '白金' } });
     fireEvent.change(within(row).getByLabelText('序列号'), { target: { value: 'SN-NEW' } });
     fireEvent.change(within(row).getByLabelText('是否 UPS'), { target: { value: 'true' } });
+    fireEvent.change(within(row).getByLabelText('联系人'), { target: { value: ' 李工 ' } });
+    fireEvent.change(within(row).getByLabelText('备注'), { target: { value: ' 联系前先预约\n提前一天确认 ' } });
     fireEvent.blur(within(row).getByLabelText('型号')); expect(api.v2Mutate).not.toHaveBeenCalled();
     expect(within(instrumentTable).getAllByRole('button', { name: '正在编辑' })[0]).toBeDisabled();
     fireEvent.click(within(row).getByRole('button', { name: '保存' }));
     expect(await within(row).findByRole('alert')).toHaveTextContent('保存失败：序列号重复');
     expect(within(row).getByLabelText('序列号')).toHaveValue('SN-NEW');
+    expect(within(row).getByLabelText('联系人')).toHaveValue(' 李工 ');
+    expect(within(row).getByLabelText('备注')).toHaveValue(' 联系前先预约\n提前一天确认 ');
     fireEvent.click(within(row).getByRole('button', { name: '保存' }));
-    await waitFor(() => expect(api.v2Mutate).toHaveBeenLastCalledWith({ op: 'instrument_update', payload: { instrumentId: 'i-0', manufacturer: '新厂商', model: '7900X', serviceLevel: '白金', serialNo: 'SN-NEW', ups: true, qrRequested: false, batchId: null } }));
+    await waitFor(() => expect(api.v2Mutate).toHaveBeenLastCalledWith({ op: 'instrument_update', payload: { instrumentId: 'i-0', manufacturer: '新厂商', model: '7900X', serviceLevel: '白金', serialNo: 'SN-NEW', ups: true, contact: '李工', note: '联系前先预约\n提前一天确认', qrRequested: false, batchId: null } }));
     await waitFor(() => expect(within(instrumentTable).queryByLabelText('型号')).not.toBeInTheDocument());
+  });
+
+  it('仪器行内保存空联系人或纯空白备注时发送 null 清空', async () => {
+    let cleared = false;
+    const api = mockApi({
+      v2Mutate: vi.fn().mockImplementation(async () => {
+        cleared = true;
+        return { businessRevision: 2, invalidated: ['sections:p-1'], changed: { projectId: 'p-1' } };
+      }),
+      v2SectionPage: vi.fn().mockImplementation(async (request: { kind: WorkbenchV2SectionPageDto['kind']; projectId: string }) => {
+        const result = section(request.kind, request.projectId);
+        return cleared ? { ...result, businessRevision: 2, rows: result.rows.map((row) =>
+          row.kind === 'instruments' && row.id === 'i-0' ? { ...row, contact: null, note: null } : row,
+        ) } : result;
+      }),
+    });
+    Object.defineProperty(window, 'workbench', { value: api, configurable: true }); render(<App />);
+    const row = (await screen.findByRole('cell', { name: 'p-1 仪器联系人' })).closest('tr')!;
+    fireEvent.click(within(row).getByRole('button', { name: '编辑' }));
+    fireEvent.change(within(row).getByLabelText('联系人'), { target: { value: '' } });
+    fireEvent.change(within(row).getByLabelText('备注'), { target: { value: '  \n ' } });
+    fireEvent.click(within(row).getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(api.v2Mutate).toHaveBeenCalledWith({
+      op: 'instrument_update', payload: expect.objectContaining({ instrumentId: 'i-0', contact: null, note: null }),
+    }));
+    const refreshedRow = await screen.findByRole('row', { name: /^仪器 0.*编辑 删除$/ });
+    const cells = within(refreshedRow).getAllByRole('cell');
+    expect(cells[6]?.textContent).toBe('—');
+    expect(cells[7]?.textContent).toBe('—');
   });
 
   it('开单编辑只发送备注，并支持清空已有备注', async () => {
@@ -1052,13 +1093,29 @@ describe('Oracle #10 bounded workbench renderer', () => {
     dialog = await openQuickAction('搬迁仪器');
     expect(within(dialog).queryByLabelText(/二维码是否申请/)).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText(/仪器名称.*必填/), { target: { value: '质谱仪' } });
+    expect(within(dialog).getByLabelText(/联系人.*可后补/)).toHaveValue('');
+    expect(within(dialog).getByLabelText(/备注.*可后补/)).toHaveValue('');
     fireEvent.click(within(dialog).getByRole('button', { name: '保存记录' }));
     await waitFor(() => expect(api.v2Mutate).toHaveBeenCalledWith(expect.objectContaining({
-      op: 'submit_action', action: expect.objectContaining({ type: 'instrument', values: expect.not.objectContaining({ qrRequested: expect.anything() }) }),
+      op: 'submit_action', action: { type: 'instrument', projectId: 'p-1', values: { name: '质谱仪', manufacturer: '', model: '', serialNo: '', serviceLevel: '', ups: false, contact: null, note: null } },
     })));
     fireEvent.keyDown(document, { key: 'Escape' });
     dialog = await openQuickAction('损坏/维修事项');
     expect(within(dialog).getByRole('spinbutton', { name: /备件金额.*必填/ })).toHaveAccessibleDescription(/合同金额为 0 时占比不可计算/);
+  });
+
+  it('搬迁仪器单条新增保存联系人和多行备注', async () => {
+    const api = mockApi(); Object.defineProperty(window, 'workbench', { value: api, configurable: true }); render(<App />);
+    const dialog = await openQuickAction('搬迁仪器');
+    fireEvent.change(within(dialog).getByLabelText(/仪器名称/), { target: { value: '质谱仪' } });
+    fireEvent.change(within(dialog).getByLabelText(/联系人/), { target: { value: ' 王工 010-12345678 ' } });
+    fireEvent.change(within(dialog).getByLabelText(/备注/), { target: { value: ' 进门需登记\n到场后电话联系 ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存记录' }));
+    await waitFor(() => expect(api.v2Mutate).toHaveBeenCalledWith({
+      op: 'submit_action', projectId: 'p-1', action: expect.objectContaining({
+        type: 'instrument', values: expect.objectContaining({ name: '质谱仪', contact: '王工 010-12345678', note: '进门需登记\n到场后电话联系' }),
+      }),
+    }));
   });
 
   it('搬迁仪器严格解析中文表头并整批提交有效 Excel 行', async () => {
@@ -1071,6 +1128,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
     Object.defineProperty(file, 'arrayBuffer', { value: vi.fn().mockResolvedValue(buffer) });
     const dialog = await openQuickAction('搬迁仪器');
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Excel 批量导入' }));
+    expect(within(dialog).queryByLabelText(/联系人|备注/)).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('选择 .xlsx 文件'), { target: { files: [file] } });
     expect(await within(dialog).findByText('有效行数：1')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: '确认导入 1 行' }));
@@ -1320,7 +1378,7 @@ describe('Oracle #10 bounded workbench renderer', () => {
       kind: 'instruments' as const,
       id: 'i-crlf', projectId: 'p-1', batchId: null,
       name: '仪器 CRLF', manufacturer: null, serviceLevel: null, model: null,
-      serialNo: 'DEBAV06313\r\nDEBA414152', ups: false, qrRequested: false,
+      serialNo: 'DEBAV06313\r\nDEBA414152', ups: false, qrRequested: false, contact: null, note: null,
       destinationShipToId: null, createdAt: '2026-08-08T00:00:00Z',
     };
     const api = mockApi({

@@ -829,6 +829,8 @@ export type WorkbenchV2SectionRow =
       manufacturer: string | null;
       serviceLevel: string | null;
       serialNo: string | null;
+      contact: string | null;
+      note: string | null;
       ups: boolean;
       qrRequested: boolean;
       destinationShipToId: string | null;
@@ -1524,13 +1526,16 @@ export interface InstrumentBulkImportPayload {
   rows: readonly InstrumentBulkImportRow[];
 }
 
-/** 仪器行内编辑允许修改清单字段；名称、二维码标记和所属批次保持只读。 */
+/** 仪器行内 UI 中名称、二维码标记和所属批次只读；底层更新契约仍接收二维码标记和批次。 */
 export interface InstrumentUpdatePayload {
   instrumentId: string;
   manufacturer: string | null;
   model: string | null;
   serviceLevel: string | null;
   serialNo: string | null;
+  /** 省略保留原值；null 或空白表示清空。 */
+  contact?: string | null;
+  note?: string | null;
   ups: boolean;
   qrRequested: boolean;
   batchId: string | null;
@@ -1860,6 +1865,7 @@ export interface WorkbenchActionPayload {
    * 业务日期字段（planTransportDate/visitAt/orderedAt/appliedAt/invoicedAt/requestedAt/
    * registeredAt/partRequestedAt/entryAt/updatedAt/reportDate 等）一律为 yyyy-mm-dd，
    * 由主进程校验后透传，绝不转换为 ISO；审计/技术时间不在此提交。
+   * type='instrument' 单条新增可选 contact（联系人）、note（备注），字符串或 null。
    * type='batch' / 'logistics' 登记已下线，返回 LOGISTICS_DISABLED；其他动作不受影响。
    * 历史快速记录搬迁批次曾提交 planTransportDate/transportCompany/appliedAt/
    * budgetPrice/dealPrice（全部可选，空串=未填写）；以下仅记录旧字段映射，不再执行登记。
@@ -1867,7 +1873,10 @@ export interface WorkbenchActionPayload {
    * fee.budgetPriceCents；dealPrice=物流成交价 → batch.discountedPriceCents +
    * fee.dealPriceCents + fee.logisticsCostCents（物流成交价即最终实际费用）。
    */
-  values: Record<string, string | number | boolean | string[] | null>;
+  values: Record<string, string | number | boolean | string[] | null> & {
+    contact?: string | null;
+    note?: string | null;
+  };
 }
 
 export interface ReportFilterDto {

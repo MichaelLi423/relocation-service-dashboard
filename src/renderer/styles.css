@@ -145,7 +145,7 @@ html{overflow-x:clip}.workbench-v2{min-width:0;overflow:visible}.workbench-v2 .p
 .mrp-toggle{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 0 10px}.mrp-toggle strong{font-size:13px}.mrp-toggle p{margin:5px 0 0;color:var(--muted);font-size:12px}.mrp-toggle>.button{flex-shrink:0}.mrp-hint{margin:6px 0 12px;font-size:12px;color:var(--muted);line-height:1.65}
 .mrp-config-heading{padding-top:16px;border-top:1px solid var(--line)}.mrp-config{padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--soft)}.mrp-config label{display:grid;gap:7px;color:var(--ink);font-size:12px;font-weight:700}.mrp-config input{width:100%;min-height:42px;padding:9px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--raised);font-size:14px;font-weight:400}.mrp-config-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.mrp-config-footer span{color:var(--muted);font-size:11px}.mrp-config-footer .button{flex-shrink:0}
 @media(max-width:520px){.mrp-backdrop{padding:10px}.mrp-panel{max-height:calc(100dvh - 20px)}.mrp-header,.mrp-body{padding:16px}.mrp-status>div{grid-template-columns:88px minmax(0,1fr);gap:10px}.mrp-toggle,.mrp-config-footer{align-items:stretch;flex-direction:column}.mrp-panel .button{min-height:44px}}
-.instrument-row-editing{background:#f3f8f6!important;box-shadow:inset 3px 0 var(--brand)}.instrument-row-editing td{vertical-align:top}.instrument-row-editing input,.instrument-row-editing select{width:clamp(112px,11vw,180px);min-height:38px;padding:6px 8px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--raised)}.instrument-row-editing select{width:82px}.inline-readonly-note{display:block;margin-top:3px;color:var(--faint);font-size:10px}.instrument-inline-actions{display:grid;min-width:190px;gap:7px}.instrument-inline-error{max-width:260px;padding:6px 8px;border-left:3px solid var(--red);background:var(--red-soft);color:var(--red);font-size:11px;line-height:1.45;white-space:normal;text-wrap:pretty}
+.instrument-row-editing{background:#f3f8f6!important;box-shadow:inset 3px 0 var(--brand)}.instrument-row-editing td{vertical-align:top}.instrument-row-editing input,.instrument-row-editing select,.instrument-row-editing textarea{width:clamp(112px,11vw,180px);min-height:38px;padding:6px 8px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--raised)}.instrument-row-editing select{width:82px}.instrument-row-editing textarea{display:block;min-width:8rem;width:100%;resize:vertical}.inline-readonly-note{display:block;margin-top:3px;color:var(--faint);font-size:10px}.instrument-inline-actions{display:grid;min-width:190px;gap:7px}.instrument-inline-error{max-width:260px;padding:6px 8px;border-left:3px solid var(--red);background:var(--red-soft);color:var(--red);font-size:11px;line-height:1.45;white-space:normal;text-wrap:pretty}
 
 /* 正式工作台细节：不改变导航、模块顺序、栅格和业务状态颜色。 */
 html:has(.workbench-v2) { scrollbar-gutter: stable; }
@@ -252,7 +252,7 @@ html:has(.workbench-v2 .overlay) { overflow-y: hidden; }
 .project-orders-table td:nth-child(3) { white-space: nowrap; }
 .project-orders-table td:nth-child(5) { white-space: pre-wrap; }
 
-.instrument-project-text {
+.instrument-text {
   display: block;
   min-inline-size: 8rem;
   max-inline-size: 16rem;

@@ -434,6 +434,11 @@ export const scenarioMap = {
         ['tests/domain/relocation-execution.test.ts', '跨合同序列号可重复'],
       ],
     },
+    '同一项目的仪器分别维护联系人和备注': {
+      evidence: [
+        ['tests/integration/record-editing.sqlite.test.ts', '同一项目的仪器独立保存联系人和备注'],
+      ],
+    },
     '仪器名称必填型号选填': {
       evidence: [
         ['tests/domain/relocation-execution.test.ts', '仪器名称必填、型号选填'],

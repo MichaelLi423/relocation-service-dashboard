@@ -60,6 +60,8 @@ function addInstrument(ctx: ReturnType<typeof setup>, id: string, projectId = 'p
     manufacturer: null,
     serviceLevel: null,
     serialNo: `SN-${id}`,
+    contact: null,
+    note: null,
     ups: false,
     qrRequested: false,
     destinationShipToId: null,

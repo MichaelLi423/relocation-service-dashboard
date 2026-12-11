@@ -99,6 +99,10 @@ import {
   PROJECT_LOGISTICS_COMPANY_MIGRATION_VERSION,
 } from './schema-v23';
 import {
+  applyInstrumentContactNoteMigration,
+  INSTRUMENT_CONTACT_NOTE_MIGRATION_VERSION,
+} from './schema-v24';
+import {
   buildFinancialIntegrityHint,
   hasAnyFinancialIntegrityIssue,
   readFinancialIntegrityCounts,
@@ -267,6 +271,12 @@ export const PROJECT_LOGISTICS_COMPANY_MIGRATION: Migration = {
   up: (db) => applyProjectLogisticsCompanyMigration(db),
 };
 
+export const INSTRUMENT_CONTACT_NOTE_MIGRATION: Migration = {
+  version: INSTRUMENT_CONTACT_NOTE_MIGRATION_VERSION,
+  name: 'instrument-contact-note',
+  up: (db) => applyInstrumentContactNoteMigration(db),
+};
+
 /** 当前迁移序列（后续 schema 升级追加新 Migration，不修改已发布迁移）。 */
 export const MIGRATIONS: readonly Migration[] = [
   INITIAL_MIGRATION,
@@ -292,6 +302,7 @@ export const MIGRATIONS: readonly Migration[] = [
   TRANSFERRED_STATUS_MIGRATION,
   SERVICE_ORDER_WORK_SCOPE_MIGRATION,
   PROJECT_LOGISTICS_COMPANY_MIGRATION,
+  INSTRUMENT_CONTACT_NOTE_MIGRATION,
 ];
 
 export interface BootstrapOptions {

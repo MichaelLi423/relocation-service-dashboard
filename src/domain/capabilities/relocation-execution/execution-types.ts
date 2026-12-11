@@ -69,6 +69,9 @@ export interface Instrument {
   serviceLevel: string | null;
   /** 非空序列号在同一合同/其唯一搬迁项目内唯一、跨合同可重复（TBD-02）。 */
   serialNo: string | null;
+  /** 仪器联系人与备注（选填）。 */
+  contact: string | null;
+  note: string | null;
   /** UPS 是/否。 */
   ups: boolean;
   /** "二维码是否申请"手工是/否字段（不保存 URL、不由申请记录推导）。 */
@@ -185,6 +188,9 @@ export interface RegisterInstrumentInput {
   serviceLevel?: string | null;
   /** 非空序列号在同一项目内唯一；空序列号 = 占位仪器。 */
   serialNo?: string | null;
+  /** 仪器联系人与备注（选填，空白归 null）。 */
+  contact?: string | null;
+  note?: string | null;
   /** UPS 是/否（默认否）。 */
   ups?: boolean;
   /** "二维码是否申请"手工是/否（默认否）。 */

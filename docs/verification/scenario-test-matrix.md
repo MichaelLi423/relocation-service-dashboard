@@ -9,10 +9,10 @@
 | 指标 | 数量 |
 | --- | --- |
 | 能力 spec 数 | 18 |
-| ADDED Requirements 场景总数 | 742 |
-| 有有效测试证据（✅） | 623 |
+| ADDED Requirements 场景总数 | 745 |
+| 有有效测试证据（✅） | 624 |
 | 待验证（⏳，真实源迁移 / Windows 验证） | 0 |
-| 缺证据 / 证据无效（❌） | 119 |
+| 缺证据 / 证据无效（❌） | 121 |
 
 ### 待验证与阻塞项（诚实边界）
 
@@ -455,6 +455,7 @@
 | 占位仪器与序列号唯一性 | 跨合同序列号可重复 | ✅ | `tests/domain/relocation-execution.test.ts`「跨合同序列号可重复」 |  |
 | 搬迁仪器字段 | 运行时拒绝越权字段 | ❌ | — |  |
 | 搬迁仪器字段 | 仅更新允许字段 | ❌ | — |  |
+| 搬迁仪器字段 | 同一项目的仪器分别维护联系人和备注 | ✅ | `tests/integration/record-editing.sqlite.test.ts`「同一项目的仪器独立保存联系人和备注」 |  |
 | 搬迁仪器字段 | 仪器名称必填型号选填 | ✅ | `tests/domain/relocation-execution.test.ts`「仪器名称必填、型号选填」 |  |
 | 搬迁仪器字段 | UPS 标记为是或否 | ✅ | `tests/domain/relocation-execution.test.ts`「UPS 标记为是或否（仅限两值）」 |  |
 | 搬迁仪器字段 | 二维码是否申请为手工字段 | ✅ | `tests/domain/relocation-execution.test.ts`「二维码是否申请为手工字段：默认未申请、不由申请记录推导」<br>`tests/domain/qr-request-tracking.test.ts`「手工标记是/否：不随二维码申请记录的保存而变化」 |  |
@@ -559,6 +560,7 @@
 | 项目区域 | 区域仅五个固定选项 | ✅ | `tests/domain/relocation-fields.test.ts`「五个固定取值均可保存：去除首尾空白后保存规范化值」 |  |
 | 项目区域 | 非枚举区域值被拒 | ✅ | `tests/domain/relocation-fields.test.ts`「非枚举区域值被拒并提示（含存量 legacy 自由文本，绝不静默写入）」 |  |
 | 未进单与已进单视觉区分 | 提供已进单判定事实 | ✅ | `tests/domain/relocation-fields.test.ts`「提供已进单判定事实：正式进单后为已进单，待进单项目为未进单」 |  |
+| 项目物流公司 | 后补修改与清空项目物流公司 | ❌ | — |  |
 | 项目备注 | 建档时填写可选项目备注 | ✅ | `tests/domain/relocation-fields.test.ts`「项目备注可空：建档后补充/修改/清空，不触发主状态流转」 |  |
 | 项目备注 | 建档后补充或修改项目备注 | ✅ | `tests/domain/relocation-fields.test.ts`「项目备注可空：建档后补充/修改/清空，不触发主状态流转」 |  |
 
@@ -717,6 +719,7 @@
 | 项目与提醒联动 | 点击项目选中并刷新上下文 | ✅ | `tests/renderer/app.test.tsx`「上下文同时联动状态异常、提醒、项目备注与非阻塞事项，提醒可直达对应项目」 |  |
 | 项目与提醒联动 | 点击项目提醒联动所属项目 | ✅ | `tests/renderer/app.test.tsx`「上下文同时联动状态异常、提醒、项目备注与非阻塞事项，提醒可直达对应项目」 |  |
 | 项目与提醒联动 | 点击阶段筛选并选中项目 | ✅ | `tests/renderer/app.test.tsx`「阶段、提醒、区域和查询筛选下推并重置到首页 cursor」 |  |
+| 项目物流公司展示与后补 | 查看并后补物流公司 | ❌ | — |  |
 | 单页分组录入创建搬迁项目 | 单页分组呈现与对应字段 | ✅ | `tests/renderer/app.test.tsx`「新建搬迁项目默认正式进单，保存意图及选项按要求排序」<br>`tests/renderer/app.test.tsx`「新建搬迁项目默认正式进单，保存意图及选项按要求排序」 |  |
 | 单页分组录入创建搬迁项目 | 搬迁范围分组字段 | ✅ | `tests/renderer/app.test.tsx`「新建搬迁项目默认正式进单，保存意图及选项按要求排序」 |  |
 | 单页分组录入创建搬迁项目 | 执行准备分组字段 | ✅ | `tests/renderer/app.test.tsx`「新建搬迁项目默认正式进单，保存意图及选项按要求排序」 |  |
@@ -950,6 +953,7 @@
 | relocation-execution | 全量无变化保存零写 | 未登记 |
 | relocation-execution | 运输限制导致跨批保存全回滚 | 未登记 |
 | relocation-execution | 跨项目批次导致保存全回滚 | 未登记 |
+| relocation-project-lifecycle | 后补修改与清空项目物流公司 | 未登记 |
 | service-order-recording | 中大型工作范围搬迁开单无项目独立保存 | 未登记 |
 | service-order-recording | 中大型工作范围四类开单均保持无项目关联 | 未登记 |
 | service-order-recording | 非中大型搬迁开单无项目关联被拒 | 未登记 |
@@ -961,6 +965,7 @@
 | workbench-access | 远程只读认证不改变本地直接进入 | 未登记 |
 | workbench-access | 显式启用后仅向自有只读服务发布白名单快照 | 未登记 |
 | workbench-interface | 标签重命名后粗粒度刷新 | 未登记 |
+| workbench-interface | 查看并后补物流公司 | 未登记 |
 | workbench-interface | 不可编辑事实提供正确更正路径 | 未登记 |
 | workbench-interface | 有下游依赖的事实删除被拒绝 | 未登记 |
 | workbench-interface | 撤销掉票的终态提示 | 未登记 |
